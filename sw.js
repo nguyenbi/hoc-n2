@@ -1,5 +1,5 @@
 /* Mở khóa file ngay trong trình duyệt: mọi địa chỉ hoc/… được đọc từ x/… đã mã hóa */
-const GOC=new URL('./',self.location).pathname,MANH=262144,KIEU={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',mp3:'audio/mpeg',webp:'image/webp',pdf:'application/pdf'};
+const GOC=new URL('./',self.location).pathname,MANH=262144,KIEU={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',mp3:'audio/mpeg',webp:'image/webp',pdf:'application/pdf',ics:'text/calendar; charset=utf-8'};
 let K=null,M=null,luc=0,dangDoc=null;
 self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('message',e=>{if(e.data==='doi-khoa'){K=null;M=null;luc=0}});
