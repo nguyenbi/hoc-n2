@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Học N2</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f5f7fb;color:#15202e;font:17px/1.5 "Segoe UI",system-ui,sans-serif;padding:16px}
+form{background:#fff;border:1px solid #c9d2e0;border-radius:12px;padding:28px;width:100%;max-width:400px}h1{margin:0 0 16px;font-size:26px;color:#1f3a5f}label{display:block;font-weight:600;margin-bottom:6px}
+input{width:100%;font:inherit;padding:11px 12px;border:1px solid #7d8ba0;border-radius:8px}input:focus,button:focus{outline:3px solid #9db8dd}button{width:100%;margin-top:14px;padding:12px;border:0;border-radius:8px;background:#1f3a5f;color:#fff;font:600 17px "Segoe UI",system-ui,sans-serif;cursor:pointer}button:disabled{opacity:.65}
+p{margin:12px 0 0}#loi{color:#a8321f;font-weight:600}.nho{color:#55637a;font-size:15px}</style></head>
+<body><form id="f" hidden><h1>Học N2</h1><label for="mk">Mật khẩu</label><input id="mk" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required><button id="nut">Mở trang học</button><p id="loi" role="alert"></p><p class="nho">Mỗi máy chỉ cần nhập một lần.</p></form>
+<script>
+(function(){
+  var GOC=location.pathname.replace(/[^\/]*$/,''),q=new URLSearchParams(location.search),ve=q.get('ve')||'',f=document.getElementById('f'),loi=document.getElementById('loi'),nut=document.getElementById('nut');
+  if(!/^hoc\/trang\//.test(ve)||ve.indexOf('..')>=0)ve='hoc/trang/index.html';
+  function b64(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
+  function kho(viec){return new Promise(function(ok,hu){var r=indexedDB.open('hoc-n2',1);r.onupgradeneeded=function(){r.result.createObjectStore('k')};r.onerror=function(){hu(r.error)};r.onsuccess=function(){var t=r.result.transaction('k','readwrite'),x=viec(t.objectStore('k'));t.oncomplete=function(){r.result.close();ok(x&&x.result)};t.onerror=function(){hu(t.error)}}})}
+  function vao(){return navigator.serviceWorker.register(GOC+'sw.js',{scope:GOC}).then(function(){return navigator.serviceWorker.ready}).then(function(r){r.active.postMessage('doi-khoa');if(navigator.serviceWorker.controller)return;return new Promise(function(ok){navigator.serviceWorker.addEventListener('controllerchange',ok,{once:true});setTimeout(ok,1500)})}).then(function(){location.replace(GOC+ve)})}
+  function hien(t){f.hidden=false;loi.textContent=t||'';document.getElementById('mk').focus()}
+  if(!window.isSecureContext||!navigator.serviceWorker||!crypto.subtle){hien('Trình duyệt này không mở được trang. Hãy dùng Chrome, Edge hoặc Safari bản mới, không dùng chế độ ẩn danh.');nut.disabled=true;return}
+  if(q.has('thoat'))kho(function(s){return s.delete('k')}).then(function(){navigator.serviceWorker.ready.then(function(r){r.active.postMessage('doi-khoa')});history.replaceState(null,'',GOC);hien('')});
+  else kho(function(s){return s.get('k')}).then(function(k){if(!k)return hien('');
+    // khóa cũ còn mở được mục lục thì vào thẳng
+    return fetch(GOC+'m.bin',{cache:'no-cache'}).then(function(r){return r.arrayBuffer()}).then(function(b){b=new Uint8Array(b);return crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},k,b.subarray(12))}).then(function(){return true},function(e){return !(e&&e.name==='OperationError')}).then(function(ok){return ok?vao():hien('')})}).catch(function(){hien('')});
+  f.onsubmit=function(e){e.preventDefault();nut.disabled=true;nut.textContent='Đang mở…';loi.textContent='';var mk=document.getElementById('mk').value.normalize('NFC');
+    fetch(GOC+'khoa.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('mang');return r.json()}).then(function(j){
+      return crypto.subtle.importKey('raw',new TextEncoder().encode(mk),'PBKDF2',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(j.s),iterations:j.n},k,{name:'AES-GCM',length:256},false,['decrypt'])}).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b64(j.iv)},k,b64(j.c))})})
+    .then(function(r){return crypto.subtle.importKey('raw',r,'AES-GCM',false,['decrypt'])}).then(function(k){return kho(function(s){return s.put(k,'k')})}).then(vao)
+    .catch(function(e){nut.disabled=false;nut.textContent='Mở trang học';hien(e&&e.name==='OperationError'?'Mật khẩu chưa đúng. Hãy tắt bộ gõ tiếng Việt rồi gõ lại.':'Không mở được, hãy kiểm tra mạng rồi thử lại.')})}
+})();
+</script></body></html>
